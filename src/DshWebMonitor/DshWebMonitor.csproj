@@ -14,8 +14,9 @@
     <ApplicationIcon>logo.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <Version>1.0.1</Version>
-    <InformationalVersion>1.0.1</InformationalVersion>
+    <Version>1.0.2</Version>
+    <InformationalVersion>1.0.2</InformationalVersion>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Product>dsh Web Monitor</Product>
     <Company>dsh Web Monitor</Company>
     <!-- SDK 用 AssemblyTitle 生成 Win32 版本资源的 FileDescription。 -->

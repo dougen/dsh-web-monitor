@@ -176,4 +176,21 @@ dotnet run --project tests\DshWebMonitor.SmokeTests -- --env
 
 测试是自包含控制台程序，入口为 `dotnet run`，不使用 `dotnet test`。仓库另含 `global.json`（固定 SDK）、`.editorconfig` 和第三方组件许可声明 `THIRD-PARTY-NOTICES.md`。
 
-当前版本：**1.0.1**。
+### 代码签名（SmartScreen）
+
+对外分发需要 **CA 签发的代码签名证书**（OV / EV）。未受信任的证书无法消除其他人下载程序时的 SmartScreen 提示；证书与密码不要提交到仓库。
+
+```powershell
+# 给发布产物签名并校验（dist\ 先由上面的 dotnet publish 生成）
+pwsh tools\Sign-Build.ps1 -Thumbprint <证书指纹>
+
+# 或使用 CA 证书的 .pfx（密码从环境变量读取，不写入命令行历史）
+$env:DSHWM_PFX_PASSWORD = '<pfx 密码>'
+pwsh tools\Sign-Build.ps1 -PfxPath C:\secure\dshwm.pfx
+```
+
+当前版本：**1.0.2**。
+
+## 许可证
+
+本项目采用 [MIT 许可证](LICENSE)。第三方组件（AntdUI 等）的许可见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。

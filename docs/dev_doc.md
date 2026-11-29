@@ -1,13 +1,13 @@
 # dsh Web Monitor 需求与实现说明（v1.0）
 
-> 本文档按当前 **1.0.1** 版本的实现描述软件的功能范围、行为约定与关键实现选择。
+> 本文档按当前 **1.0.2** 版本的实现描述软件的功能范围、行为约定与关键实现选择。
 
 ## 0、技术栈与界面
 
 1. 使用 **C# + Windows Forms（`net10.0-windows`）** 实现，输出普通 WinForms 可执行程序。
 2. UI 组件使用 **AntdUI 2.4.19**（Apache-2.0）绘制；主窗体保留系统标准标题栏，内容区使用 AntdUI 控件与卡片。
-3. 窗口客户区固定 **820×540**（含边框约 **836×579**），不可最大化，单窗口三个 Tab：**主页 / 插件管理 / 日志**；底部为全局状态栏。
-4. 高 DPI：`AutoScaleMode.Dpi` 配合 **96 DPI 设计基线**（`AutoScaleDimensions = 96×96`），手工像素定位统一用 `LogicalToDeviceUnits` 换算，进程级 DPI 感知为 PerMonitorV2（`app.manifest` 与 csproj 同时声明）。
+3. 窗口客户区固定 **820×540 逻辑像素**（不可最大化；物理尺寸随 DPI 等比放大，200% 缩放下为 1640×1080），单窗口三个 Tab：**主页 / 插件管理 / 日志**；底部为全局状态栏。
+4. 高 DPI：逻辑分辨率固定，不启用 WinForms 自动缩放（`AutoScaleMode.None`）；窗口尺寸、控件位置/尺寸与内边距统一用 `LogicalToDeviceUnits` 按当前 DPI 换算，物理窗口尺寸随 DPI 放大；AntdUI 的 Radius / RowHeight / Column.Width / Gap 等自定义属性本身按逻辑像素在库内乘 DPI，直接传逻辑值、不再手工换算；窗口移动到不同 DPI 的显示器时按 DPI 变化重新换算。进程级 DPI 感知为 PerMonitorV2（`app.manifest` 与 csproj 同时声明）。
 5. 外部命令通过 `System.Diagnostics.Process` 异步启动，禁止在 UI 线程同步等待；使用 `WaitForExitAsync` + `OutputDataReceived` / `ErrorDataReceived`。
 6. 子进程输出回调投递到日志面板；日志面板在后台线程只入队，由 UI 线程按批合并刷新。
 7. 主窗体、托盘菜单、插件页按钮的启用状态全部由同一份 `AppState` 快照驱动，不维护第二套判断逻辑。
