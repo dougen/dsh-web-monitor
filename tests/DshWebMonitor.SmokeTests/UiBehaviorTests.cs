@@ -102,13 +102,27 @@ internal static class UiBehaviorTests
                 AssertEqual(1, CountControls<DshWebMonitor.Ui.LogPanel>(logView), "日志页应只有一个混合输出面板");
                 Assert(GetField<object>(form, "_pluginView") is not null, "插件管理页应存在");
 
-                AssertEqual(AutoScaleMode.Dpi, form.AutoScaleMode, "主窗口应使用 DPI 自动缩放");
-                AssertEqual(new SizeF(96F, 96F), form.AutoScaleDimensions, "应显式声明 96 DPI 设计基线（R-12）");
+                AssertEqual(AutoScaleMode.None, form.AutoScaleMode, "主窗口应使用固定逻辑尺寸 + 手动 DPI 缩放");
                 AssertEqual(FormBorderStyle.FixedSingle, form.FormBorderStyle, "主窗口应为固定边框");
                 Assert(!form.MaximizeBox, "主窗口不应允许最大化");
+
+                // 逻辑分辨率固定 820×540；物理客户区随 DPI 等比缩放（R-12）。
                 var scale = form.DeviceDpi / 96f;
-                AssertEqual((int)Math.Round(820 * scale), form.ClientSize.Width, "客户区宽度应与 820x540 基线按 DPI 成比例");
-                AssertEqual((int)Math.Round(540 * scale), form.ClientSize.Height, "客户区高度应与 820x540 基线按 DPI 成比例");
+                AssertEqual((int)Math.Round(820 * scale), form.ClientSize.Width, "客户区物理宽度应与 820 逻辑像素按 DPI 成比例");
+                AssertEqual((int)Math.Round(540 * scale), form.ClientSize.Height, "客户区物理高度应与 540 逻辑像素按 DPI 成比例");
+                AssertEqual(820, (int)Math.Round(form.ClientSize.Width * 96.0 / form.DeviceDpi), "客户区逻辑宽度应保持 820（R-12）");
+                AssertEqual(540, (int)Math.Round(form.ClientSize.Height * 96.0 / form.DeviceDpi), "客户区逻辑高度应保持 540（R-12）");
+
+                // 控件像素尺寸同样按 DPI 换算（WinForms 设备像素）；AntdUI 自定义度量保持逻辑像素，由库内部乘 DPI。
+                AssertEqual(form.LogicalToDeviceUnits(36), btnStart.Height, "按钮高度（设备像素）应按 DPI 缩放（R-12）");
+                AssertEqual(12, tabs.Gap, "AntdUI Tabs.Gap 为逻辑像素，库内部按 DPI 缩放（R-12）");
+
+                var pluginView = GetField<object>(form, "_pluginView");
+                var grid = pluginView.GetType()
+                    .GetField("_grid", BindingFlags.Instance | BindingFlags.NonPublic)
+                    ?.GetValue(pluginView);
+                var rowHeight = grid?.GetType().GetProperty("RowHeight")?.GetValue(grid);
+                Assert(rowHeight is 40, "插件表格 RowHeight 应保持逻辑 40，库内部按 DPI 缩放（R-12）");
             }
             finally
             {

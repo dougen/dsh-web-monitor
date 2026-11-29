@@ -108,12 +108,13 @@ internal sealed class MainForm : Form
         Icon = AppIcons.CreateFormIcon();
         Font = UiTheme.BodyFont;
         BackColor = UiTheme.WindowBackground;
-        AutoScaleDimensions = new SizeF(96F, 96F);
-        AutoScaleMode = AutoScaleMode.Dpi;
+        // 逻辑分辨率固定 820×540：不启用 WinForms 自动缩放（运行时不会按设计基线缩放窗体），
+        // 所有像素尺寸由 S() 按当前 DPI 换算；物理窗口尺寸随 DPI 等比放大。
+        AutoScaleMode = AutoScaleMode.None;
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         MinimizeBox = true;
-        ClientSize = new Size(DefaultClientWidth, DefaultClientHeight);
+        ClientSize = new Size(S(DefaultClientWidth), S(DefaultClientHeight));
         StartPosition = FormStartPosition.CenterScreen;
         DoubleBuffered = true;
 
@@ -175,7 +176,7 @@ internal sealed class MainForm : Form
         {
             Text = "主页",
             BackColor = UiTheme.WindowBackground,
-            Padding = new Padding(20, 16, 20, 16),
+            Padding = new Padding(S(20), S(16), S(20), S(16)),
         };
         BuildHomePage(statusPage);
 
@@ -183,7 +184,7 @@ internal sealed class MainForm : Form
         {
             Text = "插件管理",
             BackColor = UiTheme.WindowBackground,
-            Padding = new Padding(20, 16, 20, 16),
+            Padding = new Padding(S(20), S(16), S(20), S(16)),
         };
         pluginsPage.Controls.Add(_pluginView);
 
@@ -191,7 +192,7 @@ internal sealed class MainForm : Form
         {
             Text = "日志",
             BackColor = UiTheme.WindowBackground,
-            Padding = new Padding(20, 16, 20, 16),
+            Padding = new Padding(S(20), S(16), S(20), S(16)),
         };
         logsPage.Controls.Add(_logView);
 
@@ -236,7 +237,7 @@ internal sealed class MainForm : Form
 
     private AntdUI.Panel BuildStatusCard()
     {
-        var card = UiTheme.CreateCard();
+        var card = UiTheme.CreateCard(this);
         card.Dock = DockStyle.Fill;
 
         _statusDot.Location = new Point(S(20), S(26));
@@ -297,10 +298,10 @@ internal sealed class MainForm : Form
             Padding = new Padding(S(18), S(8), S(18), S(12)),
         };
 
-        _btnStart = UiTheme.CreatePrimaryButton("启动");
-        _btnStop = UiTheme.CreateDangerButton("停止");
-        _btnRestart = UiTheme.CreateButton("重新启动");
-        _btnOpenWebUi = UiTheme.CreatePrimaryButton("打开 Web UI");
+        _btnStart = UiTheme.CreatePrimaryButton(this, "启动");
+        _btnStop = UiTheme.CreateDangerButton(this, "停止");
+        _btnRestart = UiTheme.CreateButton(this, "重新启动");
+        _btnOpenWebUi = UiTheme.CreatePrimaryButton(this, "打开 Web UI");
 
         _btnStart.Click += OnStartRequested;
         _btnStop.Click += OnStopRequested;
@@ -343,7 +344,7 @@ internal sealed class MainForm : Form
 
     private AntdUI.Panel BuildSummaryCard()
     {
-        var card = UiTheme.CreateCard();
+        var card = UiTheme.CreateCard(this);
         card.Dock = DockStyle.Fill;
 
         var title = new AntdUI.Label
@@ -380,7 +381,7 @@ internal sealed class MainForm : Form
         _summaryStats.Controls.Add(BuildStat(_lblStatUpdatable, "可更新"));
         _lblStatUpdatable.ForeColor = AccentBlue;
 
-        _btnUpdateAll = UiTheme.CreateButton("一键更新");
+        _btnUpdateAll = UiTheme.CreateButton(this, "一键更新");
         _btnUpdateAll.Font = UiTheme.BodyFont;
         _btnUpdateAll.Height = S(36);
         _btnUpdateAll.Width = S(104);
@@ -473,7 +474,7 @@ internal sealed class MainForm : Form
 
     private AntdUI.Panel BuildNpmCard()
     {
-        var card = UiTheme.CreateCard();
+        var card = UiTheme.CreateCard(this);
         card.Dock = DockStyle.Fill;
 
         var mark = new NpmMark
@@ -532,9 +533,9 @@ internal sealed class MainForm : Form
         _initializingChannel = false;
         _cmbNpmChannel.SelectedIndexChanged += OnNpmChannelChanged;
 
-        _btnInstall = UiTheme.CreatePrimaryButton("下载安装");
-        _btnCheckNpmUpdates = UiTheme.CreateButton("检查更新");
-        _btnUpdateNpm = UiTheme.CreatePrimaryButton("更新");
+        _btnInstall = UiTheme.CreatePrimaryButton(this, "下载安装");
+        _btnCheckNpmUpdates = UiTheme.CreateButton(this, "检查更新");
+        _btnUpdateNpm = UiTheme.CreatePrimaryButton(this, "更新");
         _btnInstall.Click += OnInstallNpmRequested;
         _btnCheckNpmUpdates.Click += OnCheckNpmUpdatesRequested;
         _btnUpdateNpm.Click += OnUpdateNpmRequested;
@@ -696,7 +697,7 @@ internal sealed class MainForm : Form
         var appVersion = typeof(MainForm).Assembly.GetName().Version;
         _lblVersion.Text = appVersion is { } version
             ? $"v{version.Major}.{version.Minor}.{Math.Max(0, version.Build)}"
-            : "v1.0.1";
+            : "v1.0.2";
 
         panel.Controls.Add(_statusBarDot);
         panel.Controls.Add(_lblOperation);
@@ -1427,6 +1428,44 @@ internal sealed class MainForm : Form
     }
 
     // ------------------------------------------------------------------ 窗体生命周期
+
+    /// <summary>
+    /// 窗口被移动到不同 DPI 的显示器时保持 820×540 逻辑尺寸：物理窗口与控件像素尺寸按比例重算。
+    /// </summary>
+    protected override void OnDpiChanged(DpiChangedEventArgs e)
+    {
+        base.OnDpiChanged(e);
+
+        var factor = e.DeviceDpiNew / (float)e.DeviceDpiOld;
+        ScaleControlTree(this, factor);
+        ClientSize = new Size(S(DefaultClientWidth), S(DefaultClientHeight));
+        RelayoutAll();
+    }
+
+    /// <summary>
+    /// 按 DPI 比例缩放控件树的像素尺寸/边距。
+    /// 字体是磅值，跨显示器时的字体适配需要在多显示器混合 DPI 环境验证（本机为单显示器）。
+    /// </summary>
+    private static void ScaleControlTree(Control parent, float factor)
+    {
+        foreach (Control child in parent.Controls)
+        {
+            child.Bounds = new Rectangle(
+                (int)Math.Round(child.Left * factor),
+                (int)Math.Round(child.Top * factor),
+                Math.Max(1, (int)Math.Round(child.Width * factor)),
+                Math.Max(1, (int)Math.Round(child.Height * factor)));
+            child.Padding = ScalePadding(child.Padding, factor);
+            child.Margin = ScalePadding(child.Margin, factor);
+            ScaleControlTree(child, factor);
+        }
+    }
+
+    private static Padding ScalePadding(Padding padding, float factor) => new(
+        (int)Math.Round(padding.Left * factor),
+        (int)Math.Round(padding.Top * factor),
+        (int)Math.Round(padding.Right * factor),
+        (int)Math.Round(padding.Bottom * factor));
 
     protected override void OnShown(EventArgs e)
     {

@@ -67,6 +67,9 @@ internal static class Program
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            // 与产品进程一致的 DPI 感知：让 UI 用例在真实 DPI 下验证「逻辑尺寸固定、物理尺寸缩放」。
+            Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+            Application.SetDefaultFont(new Font("Microsoft YaHei UI", 9f));
         }
         catch (Exception)
         {

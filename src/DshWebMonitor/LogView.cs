@@ -15,14 +15,14 @@ internal sealed class LogView : UserControl
         BackColor = UiTheme.WindowBackground;
         Padding = new Padding(0);
 
-        var card = UiTheme.CreateCard();
+        var card = UiTheme.CreateCard(this);
         card.Dock = DockStyle.Fill;
 
         var inner = new Panel
         {
             Dock = DockStyle.Fill,
             BackColor = Color.White,
-            Padding = new Padding(10),
+            Padding = new Padding(LogicalToDeviceUnits(10)),
         };
         _panel.Dock = DockStyle.Fill;
         inner.Controls.Add(_panel);

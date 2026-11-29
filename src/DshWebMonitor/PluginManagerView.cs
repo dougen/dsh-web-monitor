@@ -54,21 +54,21 @@ internal sealed class PluginManagerView : UserControl
         Dock = DockStyle.Fill;
         BackColor = UiTheme.WindowBackground;
 
-        _btnRefresh = UiTheme.CreateButton("刷新列表");
-        _btnInstall = UiTheme.CreatePrimaryButton("安装");
-        _btnEnable = UiTheme.CreateButton("启用");
-        _btnDisable = UiTheme.CreateButton("停用");
-        _btnUpdate = UiTheme.CreatePrimaryButton("更新");
-        _btnRemove = UiTheme.CreateDangerButton("删除");
+        _btnRefresh = UiTheme.CreateButton(this, "刷新列表");
+        _btnInstall = UiTheme.CreatePrimaryButton(this, "安装");
+        _btnEnable = UiTheme.CreateButton(this, "启用");
+        _btnDisable = UiTheme.CreateButton(this, "停用");
+        _btnUpdate = UiTheme.CreatePrimaryButton(this, "更新");
+        _btnRemove = UiTheme.CreateDangerButton(this, "删除");
 
         _txtPackage.Font = UiTheme.BodyFont;
-        _txtPackage.Height = 32;
+        _txtPackage.Height = S(32);
         _txtPackage.PlaceholderText = "插件包名，例如 dsh-notify-me 或 dsh-notify-me@1.2.3";
         _txtPackage.AccessibleName = "插件包名，可为包名或“包名@版本”";
         _txtPackage.TabIndex = 0;
 
         _cmbChannel.Font = UiTheme.BodyFont;
-        _cmbChannel.Height = 32;
+        _cmbChannel.Height = S(32);
         _cmbChannel.AccessibleName = "插件更新通道";
         _cmbChannel.TabIndex = 2;
         _cmbChannel.Items = new AntdUI.BaseCollection();
@@ -113,6 +113,9 @@ internal sealed class PluginManagerView : UserControl
     }
 
     private bool LocalBusy => _refreshing || _commandInFlight;
+
+    /// <summary>逻辑像素 → 当前 DPI 的设备像素（与主窗体共用 96 DPI 逻辑基线）。</summary>
+    private int S(int logicalPixels) => LogicalToDeviceUnits(logicalPixels);
 
     /// <summary>供主页一键更新后刷新列表。</summary>
     public Task RefreshListAsync() => RefreshAsync();
@@ -218,8 +221,8 @@ internal sealed class PluginManagerView : UserControl
         var toolbar = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
-            Height = 56,
-            Padding = new Padding(14, 8, 14, 8),
+            Height = S(56),
+            Padding = new Padding(S(14), S(8), S(14), S(8)),
             BackColor = UiTheme.WindowBackground,
             ColumnCount = 6,
             RowCount = 1,
@@ -228,28 +231,28 @@ internal sealed class PluginManagerView : UserControl
         toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 128f));
+        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, S(128)));
         toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         toolbar.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
 
         ConfigureCaption(_packageCaption, "插件包名");
-        _packageCaption.Margin = new Padding(0, 0, 6, 0);
+        _packageCaption.Margin = new Padding(0, 0, S(6), 0);
         toolbar.Controls.Add(_packageCaption, 0, 0);
 
         _txtPackage.Dock = DockStyle.Fill;
-        _txtPackage.Margin = new Padding(0, 4, 10, 4);
+        _txtPackage.Margin = new Padding(0, S(4), S(10), S(4));
         toolbar.Controls.Add(_txtPackage, 1, 0);
 
         _btnInstall.Anchor = AnchorStyles.Left;
-        _btnInstall.Margin = new Padding(0, 0, 10, 0);
+        _btnInstall.Margin = new Padding(0, 0, S(10), 0);
         toolbar.Controls.Add(_btnInstall, 2, 0);
 
         ConfigureCaption(_channelCaption, "更新通道");
-        _channelCaption.Margin = new Padding(0, 0, 6, 0);
+        _channelCaption.Margin = new Padding(0, 0, S(6), 0);
         toolbar.Controls.Add(_channelCaption, 3, 0);
 
         _cmbChannel.Dock = DockStyle.Fill;
-        _cmbChannel.Margin = new Padding(0, 4, 10, 4);
+        _cmbChannel.Margin = new Padding(0, S(4), S(10), S(4));
         toolbar.Controls.Add(_cmbChannel, 4, 0);
 
         _btnRefresh.Anchor = AnchorStyles.Left;
@@ -260,7 +263,7 @@ internal sealed class PluginManagerView : UserControl
         var gridContainer = new Panel
         {
             Dock = DockStyle.Fill,
-            Padding = new Padding(14, 6, 14, 6),
+            Padding = new Padding(S(14), S(6), S(14), S(6)),
             BackColor = UiTheme.WindowBackground,
         };
         gridContainer.Controls.Add(_grid);
@@ -268,14 +271,14 @@ internal sealed class PluginManagerView : UserControl
         var bottom = new TableLayoutPanel
         {
             Dock = DockStyle.Bottom,
-            Height = 78,
-            Padding = new Padding(14, 2, 14, 8),
+            Height = S(78),
+            Padding = new Padding(S(14), S(2), S(14), S(8)),
             BackColor = UiTheme.WindowBackground,
             ColumnCount = 1,
             RowCount = 2,
         };
         bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        bottom.RowStyles.Add(new RowStyle(SizeType.Absolute, 24f));
+        bottom.RowStyles.Add(new RowStyle(SizeType.Absolute, S(24)));
         bottom.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
 
         _status.AutoSize = false;
@@ -321,9 +324,9 @@ internal sealed class PluginManagerView : UserControl
             Margin = new Padding(0),
             BackColor = Color.Transparent,
         };
-        _btnRemove.Margin = new Padding(6, 0, 0, 0);
-        _btnUpdate.Margin = new Padding(6, 0, 0, 0);
-        _btnDisable.Margin = new Padding(6, 0, 0, 0);
+        _btnRemove.Margin = new Padding(S(6), 0, 0, 0);
+        _btnUpdate.Margin = new Padding(S(6), 0, 0, 0);
+        _btnDisable.Margin = new Padding(S(6), 0, 0, 0);
         _btnEnable.Margin = new Padding(0);
         buttons.Controls.Add(_btnRemove);
         buttons.Controls.Add(_btnUpdate);
@@ -357,6 +360,7 @@ internal sealed class PluginManagerView : UserControl
         _grid.Bordered = false;
         _grid.AutoSizeColumnsMode = ColumnsMode.Fill;
         _grid.Gap = 0;
+        // AntdUI 的 RowHeight / Column.Width 是逻辑像素，控件内部会再乘 Dpi；这里不能再手工换算。
         _grid.RowHeight = 40;
         _grid.RowHeightHeader = 40;
         _grid.MultipleRows = false;
